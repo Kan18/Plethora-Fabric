@@ -66,7 +66,8 @@ object PlayerInteractionHelpers {
               (player.activeItem == active || player.activeItem.isEmpty)
             ) {
               // Then stop it!
-              active.onStoppedUsing(world, player, active.maxUseTime - duration)
+              val maxUseTime = active.item.getMaxUseTime(active, player)
+              active.onStoppedUsing(world, player, maxUseTime - duration)
               player.clearActiveItem()
               return@delayed FutureMethodResult.result(true, "item")
             } else {
@@ -88,23 +89,8 @@ object PlayerInteractionHelpers {
    */
   private fun rightClickBlock(player: ServerPlayerEntity, world: World, stack: ItemStack, hand: Hand,
                               pos: BlockPos, side: Direction, hitPos: Vec3d, insideBlock: Boolean): ActionResult {
-    val blockState = world.getBlockState(pos)
     val hitResult = BlockHitResult(hitPos, side, pos, insideBlock)
-
-    val bypass = (player.shouldCancelInteraction()
-        && (!player.mainHandStack.isEmpty || !player.offHandStack.isEmpty))
-    if (!bypass) {
-      val outResult = blockState.onUse(world, player, hand, hitResult)
-      if (outResult.isAccepted) return outResult
-    }
-
-    return if (!stack.isEmpty && !player.itemCooldownManager.isCoolingDown(stack.item)) {
-      val itemUsageContext = ItemUsageContext(player, hand, hitResult)
-      // Plethora: Removed isCreative check here
-      stack.useOnBlock(itemUsageContext)
-    } else {
-      ActionResult.PASS
-    }
+    return player.interactionManager.interactBlock(player, world, stack, hand, hitResult)
   }
 
   /**

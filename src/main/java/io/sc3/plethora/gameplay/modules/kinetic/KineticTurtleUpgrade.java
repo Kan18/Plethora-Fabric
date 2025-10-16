@@ -1,6 +1,7 @@
 package io.sc3.plethora.gameplay.modules.kinetic;
 
 import dan200.computercraft.api.turtle.*;
+import dan200.computercraft.api.upgrades.UpgradeType;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Pair;
 import net.minecraft.util.hit.BlockHitResult;
@@ -14,18 +15,18 @@ import io.sc3.plethora.gameplay.PlethoraFakePlayer;
 import io.sc3.plethora.integration.PlayerInteractionHelpers;
 import io.sc3.plethora.integration.computercraft.TurtleFakePlayerProvider;
 import io.sc3.plethora.util.PlayerHelpers;
+import io.sc3.plethora.gameplay.registry.Registration;
 
 import javax.annotation.Nonnull;
 
 public class KineticTurtleUpgrade extends TurtleUpgradeModule {
     public KineticTurtleUpgrade(@Nonnull ItemStack stack, @Nonnull IModuleHandler handler, @Nonnull String adjective) {
-        super(stack, handler, adjective);
+        super(stack, handler, adjective, TurtleUpgradeType.BOTH);
     }
 
-    @Nonnull
     @Override
-    public TurtleUpgradeType getType() {
-        return TurtleUpgradeType.BOTH;
+    public UpgradeType<? extends ITurtleUpgrade> getType() {
+        return Registration.ModTurtleUpgradeTypes.KINETIC_AUGMENT;
     }
 
     @Nonnull

@@ -14,7 +14,7 @@ import io.sc3.plethora.util.config.PlethoraConfig
 object Plethora : ModInitializer {
   internal const val modId = "plethora"
   @JvmStatic
-  internal fun ModId(value: String) = Identifier(modId, value)
+  internal fun ModId(value: String) = Identifier.of(modId, value)
 
   @JvmField
   val log = LoggerFactory.getLogger("Plethora")!!

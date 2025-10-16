@@ -8,7 +8,6 @@ import net.minecraft.entity.player.PlayerEntity
 import net.minecraft.inventory.Inventory
 import net.minecraft.item.ItemStack
 import net.minecraft.item.ItemStack.EMPTY
-import net.minecraft.item.ItemStack.canCombine
 
 class EquipmentInventoryWrapper(
   private val entityReference: IReference<LivingEntity>
@@ -61,10 +60,10 @@ class EquipmentInventoryWrapper(
     val slotType = VALUES[slot]
 
     // Verify the specified item stack is valid for the armor slot
-    if (!stack.isEmpty && slotType.type == EquipmentSlot.Type.ARMOR) {
-      val preferredSlot = LivingEntity.getPreferredEquipmentSlot(stack)
-      return slotType == preferredSlot
-        && (entity.getEquippedStack(preferredSlot).isEmpty || canCombine(entity.getEquippedStack(slotType), stack))
+    if (!stack.isEmpty && slotType.type == EquipmentSlot.Type.HUMANOID_ARMOR) {
+      val preferredSlot = entity.getPreferredEquipmentSlot(stack)
+      val equipped = entity.getEquippedStack(preferredSlot)
+      return slotType == preferredSlot && (equipped.isEmpty || ItemStack.areItemsAndComponentsEqual(equipped, stack))
     }
 
     return true
@@ -88,7 +87,7 @@ class EquipmentInventoryWrapper(
     private val SLOTS = VALUES.size
 
     private fun validateSlotIndex(slot: Int) {
-      require(slot in 0..SLOTS) { "Slot $slot not in valid range - [0, $SLOTS]" }
+      require(slot in 0 until SLOTS) { "Slot $slot not in valid range - [0, $SLOTS)" }
     }
   }
 }

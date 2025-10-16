@@ -125,7 +125,7 @@ class KeyboardModuleItem(settings: Settings) : ModuleItem("keyboard", settings) 
       }
 
       val lockCode = (blockEntity as AbstractComputerBlockEntityAccessor).lockCode
-      val range = max(maxRange, PlatformHelper.get().getReachDistance(player))
+      val range = max(maxRange, player.blockInteractionRange)
 
       return LootableContainerBlockEntity.checkUnlocked(player, lockCode, blockEntity.displayName)
         && player.isAlive

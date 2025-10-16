@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.compile.JavaCompile
+import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
@@ -5,7 +7,7 @@ plugins {
   val kotlinVersion: String by System.getProperties()
   kotlin("jvm").version(kotlinVersion)
 
-  id("fabric-loom") version "1.9-SNAPSHOT"
+  id("fabric-loom") version "1.11.8"
   id("maven-publish")
   id("signing")
   id("com.modrinth.minotaur") version "2.+"
@@ -34,35 +36,31 @@ val trinketsVersion: String by project
 val cardinalComponentsVersion: String by project
 
 val scLibraryVersion: String by project
-
-// ===========================
-// Third party mod integration
-// ===========================
-val scPeripheralsVersion: String by project
 val scGoodiesVersion: String by project
 
 val archivesBaseName = "plethora"
 version = modVersion
 group = mavenGroup
 
+java {
+  toolchain.languageVersion.set(JavaLanguageVersion.of(21))
+  withSourcesJar()
+}
+
 kotlin {
   compilerOptions {
-    jvmTarget = JvmTarget.JVM_17
-    apiVersion = KotlinVersion.KOTLIN_1_9
-    languageVersion = KotlinVersion.KOTLIN_1_9
+    jvmTarget = JvmTarget.JVM_21
+    apiVersion = KotlinVersion.KOTLIN_2_0
+    languageVersion = KotlinVersion.KOTLIN_2_0
   }
 }
 
-repositories {
-  mavenLocal {
-    content {
-      includeModule("io.sc3", "sc-library")
-      includeModule("io.sc3", "sc-peripherals")
-    }
-  }
+tasks.withType<JavaCompile>().configureEach {
+  options.release.set(21)
+}
 
-  maven {
-    url = uri("https://repo.lem.sh/releases")
+repositories {
+  maven("https://maven.reconnected.cc/releases") {
     content {
       includeGroup("io.sc3")
     }
@@ -94,15 +92,10 @@ repositories {
     // Cardinal Components API (dependency of Trinkets)
     content {
       includeGroup("dev.onyxstudios.cardinal-components-api")
+      includeGroup("org.ladysnake.cardinal-components-api")
     }
   }
 
-  maven("https://oss.sonatype.org/content/repositories/snapshots") {
-    // fabric-permissions-api (dependency of sc-goodies)
-    content {
-      includeModule("me.lucko", "fabric-permissions-api")
-    }
-  }
 }
 
 dependencies {
@@ -140,15 +133,13 @@ dependencies {
 
   modImplementation(include("com.terraformersmc", "modmenu", modMenuVersion))
 
-  modImplementation(include("dev.onyxstudios.cardinal-components-api", "cardinal-components-base", cardinalComponentsVersion))
-  modImplementation(include("dev.onyxstudios.cardinal-components-api", "cardinal-components-entity", cardinalComponentsVersion))
+  modImplementation(include("org.ladysnake.cardinal-components-api", "cardinal-components-base", cardinalComponentsVersion))
+  modImplementation(include("org.ladysnake.cardinal-components-api", "cardinal-components-entity", cardinalComponentsVersion))
 
-  // ===========================
-  // Third party mod integration
-  // ===========================
-  // sc-peripherals
-  modCompileOnly("io.sc3:sc-peripherals:${scPeripheralsVersion}")
-  modCompileOnly("io.sc3:sc-goodies:${scGoodiesVersion}")
+  // Optional integrations
+  modCompileOnly("io.sc3:sc-goodies:${scGoodiesVersion}") {
+    isTransitive = false
+  }
 }
 
 tasks {

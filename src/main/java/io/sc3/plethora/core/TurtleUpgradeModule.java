@@ -1,10 +1,13 @@
 package io.sc3.plethora.core;
 
 import com.mojang.authlib.GameProfile;
-import dan200.computercraft.api.client.TransformedModel;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.turtle.*;
+import dan200.computercraft.api.upgrades.UpgradeType;
+import net.minecraft.component.ComponentChanges;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.NbtComponent;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.MinecraftServer;
@@ -23,6 +26,7 @@ import io.sc3.plethora.api.reference.ConstantReference;
 import io.sc3.plethora.api.reference.IReference;
 import io.sc3.plethora.api.reference.Reference;
 import io.sc3.plethora.core.executor.TaskRunner;
+import io.sc3.plethora.gameplay.registry.Registration;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -32,44 +36,35 @@ import java.util.Objects;
 /**
  * Wraps a module item as a turtle upgrade.
  */
-public class TurtleUpgradeModule implements ITurtleUpgrade {
+public class TurtleUpgradeModule extends AbstractTurtleUpgrade {
 	private final IModuleHandler handler;
 	private final ItemStack stack;
-	private final String adjective;
+	private final Identifier moduleId;
 
 	public TurtleUpgradeModule(@Nonnull ItemStack stack, @Nonnull IModuleHandler handler, @Nonnull String adjective) {
+		this(stack, handler, adjective, TurtleUpgradeType.PERIPHERAL);
+	}
+
+	protected TurtleUpgradeModule(@Nonnull ItemStack stack, @Nonnull IModuleHandler handler, @Nonnull String adjective, @Nonnull TurtleUpgradeType type) {
+		super(type, adjective, stack);
 		this.handler = handler;
 		this.stack = stack;
-		this.adjective = adjective;
-	}
-
-  @Nonnull
-  public IModuleHandler getHandler() {
-    return handler;
-  }
-
-  @Nonnull
-	@Override
-	public Identifier getUpgradeID() {
-		return handler.getModule();
+		this.moduleId = handler.getModule();
 	}
 
 	@Nonnull
-	@Override
-	public String getUnlocalisedAdjective() {
-		return adjective;
+	public IModuleHandler getHandler() {
+		return handler;
 	}
 
 	@Nonnull
-	@Override
-	public TurtleUpgradeType getType() {
-		return TurtleUpgradeType.PERIPHERAL;
+	public Identifier getModuleId() {
+		return moduleId;
 	}
 
-	@Nonnull
 	@Override
-	public ItemStack getCraftingItem() {
-		return stack;
+	public UpgradeType<? extends ITurtleUpgrade> getType() {
+		return Registration.ModTurtleUpgradeTypes.MODULE;
 	}
 
 	protected boolean isBlacklisted() {
@@ -115,7 +110,7 @@ public class TurtleUpgradeModule implements ITurtleUpgrade {
 		Pair<List<RegisteredMethod<?>>, List<UnbakedContext<?>>> paired = registry.getMethodsPaired(factory.getBaked());
 		if (paired.getLeft().isEmpty()) return null;
 
-		AttachableWrapperPeripheral peripheral = new AttachableWrapperPeripheral(handler.getModule().toString(), this, paired, new TaskRunner(), factory.getAttachments());
+		AttachableWrapperPeripheral peripheral = new AttachableWrapperPeripheral(moduleId.toString(), this, paired, new TaskRunner(), factory.getAttachments());
 		access.wrapper = peripheral;
 		return peripheral;
 	}
@@ -141,12 +136,17 @@ public class TurtleUpgradeModule implements ITurtleUpgrade {
 		private final TurtleSide side;
 		private final IWorldLocation location;
 		private final IModuleContainer container;
+		private final NbtCompound data;
 
 		private TurtleModuleAccess(ITurtleAccess access, TurtleSide side, IModuleHandler handler) {
 			this.access = access;
 			this.side = side;
 			location = new TurtleWorldLocation(access);
 			container = new SingletonModuleContainer(handler.getModule());
+
+			var patch = access.getUpgradeData(side);
+			var customData = patch.get(DataComponentTypes.CUSTOM_DATA);
+			data = customData.map(NbtComponent::copyNbt).orElseGet(NbtCompound::new);
 		}
 
 		@Nonnull
@@ -170,7 +170,7 @@ public class TurtleUpgradeModule implements ITurtleUpgrade {
 		@Nonnull
 		@Override
 		public NbtCompound getData() {
-			return access.getUpgradeNBTData(side);
+			return data;
 		}
 
 		@Nonnull
@@ -181,7 +181,10 @@ public class TurtleUpgradeModule implements ITurtleUpgrade {
 
 		@Override
 		public void markDataDirty() {
-			access.updateUpgradeNBTData(side);
+			var patch = data.isEmpty()
+				? ComponentChanges.EMPTY
+				: ComponentChanges.builder().add(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(data.copy())).build();
+			access.setUpgradeData(side, patch);
 		}
 
 		@Override

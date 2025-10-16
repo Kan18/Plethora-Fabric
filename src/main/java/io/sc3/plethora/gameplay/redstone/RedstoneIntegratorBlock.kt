@@ -1,5 +1,6 @@
 package io.sc3.plethora.gameplay.redstone
 
+import com.mojang.serialization.MapCodec
 import dan200.computercraft.shared.common.IBundledRedstoneBlock
 import io.sc3.plethora.gameplay.BaseBlockWithEntity
 import io.sc3.plethora.gameplay.registry.Registration.ModBlockEntities.REDSTONE_INTEGRATOR
@@ -13,6 +14,8 @@ import net.minecraft.world.BlockView
 import net.minecraft.world.World
 
 class RedstoneIntegratorBlock(settings: Settings) : BaseBlockWithEntity(settings), IBundledRedstoneBlock {
+  override fun getCodec(): MapCodec<RedstoneIntegratorBlock> = MapCodec.unit(this)
+
   override fun getRenderType(state: BlockState): BlockRenderType = BlockRenderType.MODEL
 
   override fun emitsRedstonePower(state: BlockState) = true

@@ -4,8 +4,6 @@ import dan200.computercraft.client.gui.AbstractComputerScreen
 import dan200.computercraft.client.gui.GuiSprites
 import dan200.computercraft.client.gui.widgets.ComputerSidebar
 import dan200.computercraft.client.gui.widgets.TerminalWidget
-import dan200.computercraft.client.render.RenderTypes
-import dan200.computercraft.client.render.SpriteRenderer
 import dan200.computercraft.shared.computer.core.ComputerFamily
 import dan200.computercraft.shared.computer.inventory.AbstractComputerMenu
 import io.sc3.plethora.Plethora.ModId
@@ -62,18 +60,19 @@ class NeuralInterfaceScreen(
   )
 
   override fun drawBackground(ctx: DrawContext, delta: Float, mouseX: Int, mouseY: Int) {
-    ctx.drawTexture(tex, x + AbstractComputerMenu.SIDEBAR_WIDTH, y, 0, 0, TEX_WIDTH, TEX_HEIGHT)
+    ctx.drawTexture(tex, x + AbstractComputerMenu.SIDEBAR_WIDTH, y, 0f, 0f, TEX_WIDTH, TEX_HEIGHT, TEX_SIZE, TEX_SIZE)
 
     // Peripheral direction overlay
     if (peripherals) {
-      ctx.drawTexture(tex, x + NEURAL_START_X + 1 + S, y + START_Y + 1, 32, ICON_Y, 16, 16); // Top
-      ctx.drawTexture(tex, x + NEURAL_START_X + 1, y + START_Y + 1 + S, 50, ICON_Y, 16 * 3, 16); // Middle 3
-      ctx.drawTexture(tex, x + NEURAL_START_X + 1 + S, y + START_Y + 1 + 2 * S, 104, ICON_Y, 16, 16); // Bottom
+      ctx.drawTexture(tex, x + NEURAL_START_X + 1 + S, y + START_Y + 1, 32f, ICON_Y.toFloat(), 16, 16, TEX_SIZE, TEX_SIZE) // Top
+      ctx.drawTexture(tex, x + NEURAL_START_X + 1, y + START_Y + 1 + S, 50f, ICON_Y.toFloat(), 16 * 3, 16, TEX_SIZE, TEX_SIZE) // Middle 3
+      ctx.drawTexture(tex, x + NEURAL_START_X + 1 + S, y + START_Y + 1 + 2 * S, 104f, ICON_Y.toFloat(), 16, 16, TEX_SIZE, TEX_SIZE) // Bottom
     }
 
-    val spriteRenderer = SpriteRenderer.createForGui(ctx, RenderTypes.GUI_SPRITES)
-    ComputerSidebar.renderBackground(spriteRenderer, computerTextures, x, y + sidebarYOffset)
-    ctx.draw()
+    val sidebar = computerTextures.sidebar()
+    if (sidebar != null) {
+      ctx.drawGuiTexture(sidebar, x, y + sidebarYOffset, AbstractComputerMenu.SIDEBAR_WIDTH, ComputerSidebar.HEIGHT)
+    }
   }
 
   private fun updateVisible() {

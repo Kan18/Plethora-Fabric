@@ -3,13 +3,17 @@ package io.sc3.plethora.integration.computercraft
 import dan200.computercraft.api.turtle.ITurtleAccess
 import dan200.computercraft.shared.turtle.TurtleUtil
 import dan200.computercraft.shared.util.DirectionUtil
+import com.google.common.collect.ImmutableMultimap
 import io.sc3.plethora.api.IPlayerOwnable
 import io.sc3.plethora.gameplay.PlethoraFakePlayer
 import net.minecraft.entity.EquipmentSlot
+import net.minecraft.entity.attribute.EntityAttribute
+import net.minecraft.entity.attribute.EntityAttributeModifier
 import net.minecraft.item.ItemStack
 import net.minecraft.server.world.ServerWorld
 import net.minecraft.util.Hand
 import net.minecraft.util.math.Direction
+import net.minecraft.registry.entry.RegistryEntry
 import java.util.*
 
 object TurtleFakePlayerProvider {
@@ -57,7 +61,11 @@ object TurtleFakePlayerProvider {
     // Add properties
     val activeStack = player.getStackInHand(Hand.MAIN_HAND)
     if (!activeStack.isEmpty) {
-      player.attributes.addTemporaryModifiers(activeStack.getAttributeModifiers(EquipmentSlot.MAINHAND))
+      val modifiers = ImmutableMultimap.builder<RegistryEntry<EntityAttribute>, EntityAttributeModifier>()
+      activeStack.applyAttributeModifiers(EquipmentSlot.MAINHAND) { attribute, modifier ->
+        modifiers.put(attribute, modifier)
+      }
+      player.attributes.addTemporaryModifiers(modifiers.build())
     }
   }
 
@@ -69,7 +77,11 @@ object TurtleFakePlayerProvider {
     // Remove properties
     val activeStack = player.getStackInHand(Hand.MAIN_HAND)
     if (!activeStack.isEmpty) {
-      player.attributes.removeModifiers(activeStack.getAttributeModifiers(EquipmentSlot.MAINHAND))
+      val modifiers = ImmutableMultimap.builder<RegistryEntry<EntityAttribute>, EntityAttributeModifier>()
+      activeStack.applyAttributeModifiers(EquipmentSlot.MAINHAND) { attribute, modifier ->
+        modifiers.put(attribute, modifier)
+      }
+      player.attributes.removeModifiers(modifiers.build())
     }
 
     // Copy primary items into turtle playerInv and then insert/drop the rest

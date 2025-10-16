@@ -1,8 +1,11 @@
 package io.sc3.plethora.gameplay.neural;
 
 import dan200.computercraft.shared.computer.core.ServerComputer;
+import dan200.computercraft.shared.network.container.ComputerContainerData;
+import dan200.computercraft.shared.platform.PlatformHelper;
 import dev.emi.trinkets.api.SlotReference;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Pair;
@@ -33,8 +36,13 @@ public class NeuralConnectorItem extends BaseItem {
 
             // We prevent the neural connector from opening when they're already using an interface. This
             // prevents the GUI becoming unusable when one gets in a right-click loop due to a broken program.
-            if (!(player.currentScreenHandler instanceof NeuralInterfaceScreenHandler)) {
-                player.openHandledScreen(new NeuralInterfaceScreenFactory(player, slotPair.getRight(), computer));
+            if (player instanceof ServerPlayerEntity serverPlayer && !(player.currentScreenHandler instanceof NeuralInterfaceScreenHandler)) {
+                PlatformHelper.get().openMenu(
+                    serverPlayer,
+                    net.minecraft.text.Text.translatable("gui.plethora.neuralInterface.title"),
+                    (id, inv, entity) -> NeuralInterfaceScreenHandler.of(id, inv, player, slotPair.getRight(), computer),
+                    new ComputerContainerData(computer, slotPair.getRight())
+                );
             }
         }
 

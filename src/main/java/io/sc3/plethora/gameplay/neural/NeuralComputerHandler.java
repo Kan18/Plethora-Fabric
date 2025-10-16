@@ -5,10 +5,11 @@ import dan200.computercraft.shared.computer.core.ServerComputer;
 import dan200.computercraft.shared.computer.core.ServerComputerRegistry;
 import dan200.computercraft.shared.computer.core.ServerContext;
 import dan200.computercraft.shared.util.IDAssigner;
+import dan200.computercraft.shared.util.DataComponentUtil;
 import dev.emi.trinkets.api.SlotReference;
 import net.minecraft.entity.LivingEntity;
+import io.sc3.plethora.util.ItemStackHelpers;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.world.ServerWorld;
 
 import javax.annotation.Nonnull;
@@ -33,7 +34,7 @@ public class NeuralComputerHandler {
     }
 
     public static NeuralComputer getServer(@Nonnull ItemStack stack, LivingEntity owner, @Nonnull SlotReference slot) {
-        NbtCompound nbt = stack.getOrCreateNbt();
+        var nbt = ItemStackHelpers.getCustomData(stack);
 
         final ServerComputerRegistry manager = ServerContext.get(owner.getServer()).registry();
         final int sessionId = manager.getSessionID();
@@ -53,13 +54,17 @@ public class NeuralComputerHandler {
                 ? nbt.getInt(COMPUTER_ID)
                 : ComputerCraftAPI.createUniqueNumberedSaveDir(owner.getServer(), IDAssigner.COMPUTER);
 
-            String label = stack.hasCustomName() ? stack.getName().getString() : null;
+            String label = DataComponentUtil.getCustomName(stack);
             neural = new NeuralComputer((ServerWorld)owner.getEntityWorld(), owner.getBlockPos(), computerId, label);
             neural.readModuleData(nbt.getCompound(MODULE_DATA));
 
-            nbt.putInt(SESSION_ID, sessionId);
-            nbt.putUuid(INSTANCE_ID, neural.register());
-            nbt.putInt(COMPUTER_ID, computerId);
+            final NeuralComputer neuralFinal = neural;
+            final int computerIdFinal = computerId;
+            ItemStackHelpers.updateCustomData(stack, data -> {
+                data.putInt(SESSION_ID, sessionId);
+                data.putUuid(INSTANCE_ID, neuralFinal.register());
+                data.putInt(COMPUTER_ID, computerIdFinal);
+            });
 
             neural.turnOn();
             slot.inventory().markDirty();
@@ -69,8 +74,10 @@ public class NeuralComputerHandler {
     }
 
     public static NeuralComputer tryGetServer(@Nonnull ItemStack stack, LivingEntity player) {
-        NbtCompound nbt = stack.getNbt();
-        if(nbt == null || !nbt.contains(SESSION_ID) || !nbt.containsUuid(INSTANCE_ID)) return null;
+        if (!ItemStackHelpers.hasCustomData(stack)) return null;
+
+        var nbt = ItemStackHelpers.getCustomData(stack);
+        if(!nbt.contains(SESSION_ID) || !nbt.containsUuid(INSTANCE_ID)) return null;
 
         final ServerComputerRegistry manager = ServerContext.get(player.getServer()).registry();
         var computer = manager.get(nbt.getInt(SESSION_ID), nbt.getUuid(INSTANCE_ID));

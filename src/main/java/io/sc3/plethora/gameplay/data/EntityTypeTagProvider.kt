@@ -12,9 +12,8 @@ class EntityTypeTagProvider(
   out: FabricDataOutput,
   future: CompletableFuture<RegistryWrapper.WrapperLookup>
 ) : FabricTagProvider<EntityType<*>>(out, RegistryKeys.ENTITY_TYPE, future) {
-  override fun configure(arg: RegistryWrapper.WrapperLookup) {
+  override fun configure(registries: RegistryWrapper.WrapperLookup) {
     getOrCreateTagBuilder(PlethoraEntityTags.LASERS_PROVIDE_ENERGY)
       .add(EntityType.BLAZE, EntityType.MAGMA_CUBE, EntityType.ZOMBIFIED_PIGLIN)
   }
 }
-

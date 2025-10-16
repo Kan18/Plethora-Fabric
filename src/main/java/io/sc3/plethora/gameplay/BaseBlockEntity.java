@@ -6,12 +6,15 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.packet.Packet;
 import net.minecraft.network.listener.ClientPlayPacketListener;
+import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
+import net.minecraft.util.ItemActionResult;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -68,15 +71,30 @@ public abstract class BaseBlockEntity extends BlockEntity {
     }
 
     @Override
-    public NbtCompound toInitialChunkDataNbt() {
+    public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registries) {
         NbtCompound nbt = new NbtCompound();
         writeDescription(nbt);
         return nbt;
     }
 
     @Nonnull
-    public ActionResult onUse(PlayerEntity player, Hand hand, BlockHitResult hit) {
+    public ActionResult onUse(PlayerEntity player, BlockHitResult hit) {
         return ActionResult.PASS;
+    }
+
+    @Nonnull
+    public ActionResult onUseWithItem(PlayerEntity player, Hand hand, ItemStack stack, BlockHitResult hit) {
+        return ActionResult.PASS;
+    }
+
+    @Nonnull
+    public ItemActionResult toItemActionResult(ActionResult result) {
+        return switch (result) {
+            case SUCCESS -> ItemActionResult.SUCCESS;
+            case CONSUME, CONSUME_PARTIAL -> ItemActionResult.CONSUME;
+            case FAIL -> ItemActionResult.FAIL;
+            default -> ItemActionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        };
     }
 
     /**

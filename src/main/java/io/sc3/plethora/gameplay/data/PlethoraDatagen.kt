@@ -1,7 +1,6 @@
 package io.sc3.plethora.gameplay.data
 
 import io.sc3.plethora.gameplay.data.recipes.RecipeGenerator
-import io.sc3.plethora.gameplay.registry.Registration
 import net.fabricmc.fabric.api.datagen.v1.DataGeneratorEntrypoint
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator
 import net.minecraft.registry.RegistryBuilder
@@ -15,19 +14,29 @@ object PlethoraDatagen : DataGeneratorEntrypoint {
     log.info("Plethora datagen initializing")
 
     val pack = generator.createPack()
-    pack.addProvider(::TurtleUpgradeProvider)
-    pack.addProvider(::PocketUpgradeProvider)
     pack.addProvider(::ModelProvider)
-    pack.addProvider(::BlockLootTableProvider)
-    pack.addProvider(::BlockTagProvider)
-    pack.addProvider(::ItemTagProvider)
-    pack.addProvider(::DamageTypeTagProvider)
-    pack.addProvider(::DynamicRegistryProvider)
-    pack.addProvider(::EntityTypeTagProvider)
-    pack.addProvider { out, _ -> RecipeGenerator(out) }
+    pack.addProvider(::RecipeGenerator)
+    pack.addProvider(FabricDataGenerator.Pack.RegistryDependentFactory { out, registries ->
+      BlockLootTableProvider(out, registries)
+    })
+    pack.addProvider(FabricDataGenerator.Pack.RegistryDependentFactory { out, registries ->
+      BlockTagProvider(out, registries)
+    })
+    pack.addProvider(FabricDataGenerator.Pack.RegistryDependentFactory { out, registries ->
+      ItemTagProvider(out, registries)
+    })
+    pack.addProvider(FabricDataGenerator.Pack.RegistryDependentFactory { out, registries ->
+      DamageTypeTagProvider(out, registries)
+    })
+    pack.addProvider(FabricDataGenerator.Pack.RegistryDependentFactory { out, registries ->
+      DynamicRegistryProvider(out, registries)
+    })
+    pack.addProvider(FabricDataGenerator.Pack.RegistryDependentFactory { out, registries ->
+      EntityTypeTagProvider(out, registries)
+    })
   }
 
   override fun buildRegistry(registryBuilder: RegistryBuilder) {
-    registryBuilder.addRegistry(RegistryKeys.DAMAGE_TYPE, Registration::bootstrapDamageTypes)
+    PlethoraDatagenHooks.registerDamageTypes(registryBuilder)
   }
 }

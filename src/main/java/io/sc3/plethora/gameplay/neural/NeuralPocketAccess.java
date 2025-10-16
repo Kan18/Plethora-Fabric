@@ -6,7 +6,7 @@ import dan200.computercraft.api.pocket.IPocketUpgrade;
 import dan200.computercraft.api.upgrades.UpgradeData;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.component.ComponentChanges;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
@@ -22,6 +22,7 @@ import java.util.Map;
 public class NeuralPocketAccess implements IPocketAccess {
     private final NeuralComputer neural;
     private UpgradeData<IPocketUpgrade> upgradeData;
+    private ComponentChanges upgradeComponentData = ComponentChanges.EMPTY;
 
     public NeuralPocketAccess(NeuralComputer neural) {
         this.neural = neural;
@@ -96,15 +97,14 @@ public class NeuralPocketAccess implements IPocketAccess {
     upgradeData = upgrade;
   }
 
-  @Nonnull
     @Override
-    public NbtCompound getUpgradeNBTData() {
-        return new NbtCompound(); // TODO: Necessary to do anything with this?
+    public ComponentChanges getUpgradeData() {
+        return upgradeComponentData;
     }
 
     @Override
-    public void updateUpgradeNBTData() {
-
+    public void setUpgradeData(ComponentChanges data) {
+        upgradeComponentData = data;
     }
 
     @Override

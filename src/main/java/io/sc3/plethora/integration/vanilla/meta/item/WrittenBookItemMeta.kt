@@ -1,23 +1,21 @@
 package io.sc3.plethora.integration.vanilla.meta.item
 
 import io.sc3.plethora.api.meta.ItemStackMetaProvider
+import net.minecraft.component.DataComponentTypes
+import net.minecraft.component.type.WrittenBookContentComponent
 import net.minecraft.item.ItemStack
 import net.minecraft.item.WrittenBookItem
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.nbt.NbtString
-import net.minecraft.text.Text
 
 object WrittenBookItemMeta : ItemStackMetaProvider<WrittenBookItem>(WrittenBookItem::class.java) {
   override fun getMeta(stack: ItemStack, item: WrittenBookItem): Map<String, *> {
-    val nbt = stack.nbt ?: return emptyMap<String, Any>()
+    val content = stack.get(DataComponentTypes.WRITTEN_BOOK_CONTENT) ?: WrittenBookContentComponent.DEFAULT
+    val pages = content.getPages(false).map { it.string }
 
     return mapOf(
-      "generation" to WrittenBookItem.getGeneration(stack),
-      "author" to nbt.getString(WrittenBookItem.AUTHOR_KEY),
-      "pages" to nbt.getList(WrittenBookItem.PAGES_KEY, NbtCompound.STRING_TYPE.toInt())
-        ?.filterIsInstance<NbtString>()
-        ?.map { Text.Serializer.fromJson(it.asString())?.string },
-      "opened" to nbt.getBoolean(WrittenBookItem.RESOLVED_KEY)
+      "generation" to content.generation,
+      "author" to content.author,
+      "pages" to pages,
+      "opened" to content.resolved
     )
   }
 }

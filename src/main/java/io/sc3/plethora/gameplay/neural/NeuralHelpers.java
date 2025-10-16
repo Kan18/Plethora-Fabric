@@ -12,6 +12,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Pair;
@@ -58,14 +59,14 @@ public class NeuralHelpers {
         return slotPair.map(Pair::getRight).filter(stack -> !stack.isEmpty());
     }
 
-    public static boolean isItemValid(int slot, @Nonnull ItemStack stack) {
+    public static boolean isItemValid(int slot, @Nonnull ItemStack stack, RegistryWrapper.WrapperLookup registries) {
         if (stack.isEmpty()) return false;
 
         if (slot < PERIPHERAL_SIZE) {
             // Check if the item stack is a peripheral by checking if it is included in the allowed peripherals list and
             // is registered as a pocket computer upgrade. This may be made more extensible in the future.
             Identifier id = Registries.ITEM.getId(stack.getItem());
-            var upgrade = PocketUpgrades.instance().get(stack);
+            var upgrade = PocketUpgrades.instance().get(registries, stack);
             return upgrade != null && config.neuralInterface.peripheralItemIds.contains(id.toString());
         } else {
             return stack.getItem() instanceof ModuleItem;
@@ -75,7 +76,7 @@ public class NeuralHelpers {
     public static IPeripheral buildPeripheral(@Nonnull NeuralPocketAccess access, @Nonnull ItemStack stack) {
         if (stack.isEmpty()) return null;
 
-        var upgrade = PocketUpgrades.instance().get(stack);
+        var upgrade = PocketUpgrades.instance().get(access.getLevel().getRegistryManager(), stack);
         if (upgrade == null) return null;
 
         return upgrade.upgrade().createPeripheral(access);

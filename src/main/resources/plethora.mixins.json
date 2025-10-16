@@ -2,7 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "io.sc3.plethora.mixin",
-  "compatibilityLevel": "JAVA_17",
+  "compatibilityLevel": "JAVA_21",
   "mixins": [
     "ClientConnectionAccessor",
     "EntityAccessor",
@@ -12,7 +12,6 @@
     "ServerPlayerInteractionManagerAccessor",
     "ServerPlayNetworkHandlerAdapter",
     "ServerWorldMixin",
-    "SimpleInventoryAccessor",
     "TntBlockInvoker",
     "computercraft.AbstractComputerBlockEntityAccessor"
   ],

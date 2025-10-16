@@ -13,12 +13,9 @@ import net.minecraft.util.hit.HitResult
 
 object ManipulatorOutlineRenderer {
   // private val layer = RenderLayer.getEntityTranslucent(ModId("textures/misc/white.png"))
-  private var ticks = 0f
 
   @JvmStatic
   fun onBlockOutline(worldCtx: WorldRenderContext, ctx: BlockOutlineContext): Boolean {
-    ticks += worldCtx.tickDelta()
-
     val world = ctx.entity().world
     val pos = ctx.blockPos()
 

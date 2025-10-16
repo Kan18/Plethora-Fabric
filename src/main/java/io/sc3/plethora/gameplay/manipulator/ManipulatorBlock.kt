@@ -1,5 +1,6 @@
 package io.sc3.plethora.gameplay.manipulator
 
+import com.mojang.serialization.MapCodec
 import io.sc3.plethora.gameplay.BaseBlockWithEntity
 import io.sc3.plethora.gameplay.manipulator.ManipulatorType.MARK_1
 import io.sc3.plethora.gameplay.registry.Registration.ModBlockEntities.MANIPULATOR_MARK_1
@@ -8,6 +9,7 @@ import io.sc3.plethora.util.PlayerHelpers
 import net.minecraft.block.Block
 import net.minecraft.block.BlockState
 import net.minecraft.block.ShapeContext
+import net.minecraft.block.BlockWithEntity
 import net.minecraft.block.entity.BlockEntity
 import net.minecraft.block.entity.BlockEntityTicker
 import net.minecraft.block.entity.BlockEntityType
@@ -23,6 +25,8 @@ import net.minecraft.world.BlockView
 import net.minecraft.world.World
 
 class ManipulatorBlock(settings: Settings?, val type: ManipulatorType) : BaseBlockWithEntity(settings) {
+  override fun getCodec(): MapCodec<ManipulatorBlock> = MapCodec.unit(this)
+
   init {
     defaultState = stateManager.defaultState
       .with(FACING, Direction.DOWN)
@@ -68,7 +72,7 @@ class ManipulatorBlock(settings: Settings?, val type: ManipulatorType) : BaseBlo
   ) : BlockEntityTicker<T>? {
     if (world.isClient) return null
     val be = if (this.type == MARK_1) MANIPULATOR_MARK_1 else MANIPULATOR_MARK_2
-    return checkType(type, be, ManipulatorBlockEntity::tick)
+    return BlockWithEntity.validateTicker(type, be, ManipulatorBlockEntity::tick)
   }
 
   companion object {

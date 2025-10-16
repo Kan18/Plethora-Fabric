@@ -1,55 +1,76 @@
 package io.sc3.plethora.gameplay.data.recipes
 
 import io.sc3.plethora.gameplay.modules.LevelableModuleItem
-import net.minecraft.inventory.RecipeInputInventory
+import io.sc3.plethora.util.ItemStackHelpers
 import net.minecraft.item.ItemStack
 import net.minecraft.item.Items
 import net.minecraft.recipe.Ingredient
-import net.minecraft.recipe.Ingredient.ofItems
-import net.minecraft.recipe.ShapelessRecipe
+import net.minecraft.recipe.SpecialCraftingRecipe
 import net.minecraft.recipe.book.CraftingRecipeCategory
-import net.minecraft.registry.DynamicRegistryManager
-import net.minecraft.util.Identifier
+import net.minecraft.recipe.input.CraftingRecipeInput
+import net.minecraft.registry.RegistryWrapper.WrapperLookup
 import net.minecraft.util.collection.DefaultedList
+import net.minecraft.world.World
 
 abstract class LevelableModuleRecipe(
-  id: Identifier,
-  category: CraftingRecipeCategory = CraftingRecipeCategory.MISC,
-  val module: LevelableModuleItem
-) : ShapelessRecipe(
-  id, "", category, ItemStack(module), DefaultedList.copyOf(
-    Ingredient.EMPTY, // Defaulted item
-    ofItems(module), // Module to be upgraded
-    ofItems(Items.NETHER_STAR),
-    ofItems(Items.NETHERITE_INGOT)
+  category: CraftingRecipeCategory,
+  private val module: LevelableModuleItem
+) : SpecialCraftingRecipe(category) {
+  private val ingredients = DefaultedList.copyOf(
+    Ingredient.EMPTY,
+    Ingredient.ofItems(module),
+    Ingredient.ofItems(Items.NETHER_STAR),
+    Ingredient.ofItems(Items.NETHERITE_INGOT)
   )
-) {
-  override fun craft(inv: RecipeInputInventory, manager: DynamicRegistryManager): ItemStack {
-    val output = getOutput(manager)
 
-    for (i in 0 until inv.size()) {
-      val stack: ItemStack = inv.getStack(i)
-      if (stack.item !is LevelableModuleItem || stack.item !== output.item) {
-        continue
+  override fun craft(input: CraftingRecipeInput, lookup: WrapperLookup): ItemStack {
+    val moduleStack = input.stacks.firstOrNull { !it.isEmpty && it.item === module } ?: return ItemStack(module)
+    val currentLevel = LevelableModuleItem.getLevel(moduleStack)
+    val currentRange = LevelableModuleItem.getEffectiveRange(moduleStack)
+    val upgradedRange = LevelableModuleItem.getEffectiveRange(moduleStack, currentLevel + 1)
+    if (currentRange == upgradedRange) return ItemStack.EMPTY
+
+    val result = moduleStack.copyWithCount(1)
+    ItemStackHelpers.updateCustomData(result) { it.putInt("level", currentLevel + 1) }
+    return result
+  }
+
+  override fun matches(input: CraftingRecipeInput, world: World): Boolean {
+    if (input.stackCount != 3) return false
+
+    var moduleCount = 0
+    var starCount = 0
+    var ingotCount = 0
+
+    for (stack in input.stacks) {
+      if (stack.isEmpty) continue
+      when (stack.item) {
+        module -> {
+          moduleCount++
+          if (moduleCount > 1) return false
+        }
+        Items.NETHER_STAR -> {
+          starCount++
+          if (starCount > 1) return false
+        }
+        Items.NETHERITE_INGOT -> {
+          ingotCount++
+          if (ingotCount > 1) return false
+        }
+        else -> return false
       }
-
-      val result = stack.copyWithCount(1)
-
-      // Only increment the level if the module is not already at the max - i.e. only if the effective radius is
-      // different to before
-      val oldLevel = LevelableModuleItem.getLevel(stack)
-      val oldRange = LevelableModuleItem.getEffectiveRange(stack)
-      val newRange = LevelableModuleItem.getEffectiveRange(stack, oldLevel + 1)
-      if (oldRange == newRange) return ItemStack.EMPTY
-
-      // Increment the level by updating the NBT of the result item
-      val tag = result.orCreateNbt
-      tag.putInt("level", oldLevel + 1)
-      return result
     }
 
-    return output.copy()
+    return moduleCount == 1 && starCount == 1 && ingotCount == 1
   }
+
+  override fun getResult(lookup: WrapperLookup) = ItemStack(module)
+
+  override fun getIngredients(): DefaultedList<Ingredient> = ingredients
+
+  override fun getGroup() = ""
+
+  override fun fits(width: Int, height: Int) = width * height >= 3
 
   override fun isIgnoredInRecipeBook() = false
 }

@@ -2,30 +2,35 @@ package io.sc3.plethora.gameplay.modules.keyboard
 
 import io.sc3.library.networking.ScLibraryPacket
 import io.sc3.plethora.Plethora.ModId
-import io.sc3.plethora.gameplay.modules.glasses.networking.CanvasAddPacket
-import net.fabricmc.fabric.api.networking.v1.PacketSender
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.network.ClientPlayNetworkHandler
-import net.minecraft.network.PacketByteBuf
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
+import net.minecraft.network.RegistryByteBuf
+import net.minecraft.network.codec.PacketCodec
+import net.minecraft.network.packet.CustomPayload
 
-data class KeyboardListenPacket(val listening: Boolean): ScLibraryPacket() {
-  override val id = CanvasAddPacket.id
+data class KeyboardListenPacket(val listening: Boolean) : ScLibraryPacket() {
+  override fun getId(): CustomPayload.Id<KeyboardListenPacket> = ID
 
-  override fun toBytes(buf: PacketByteBuf) {
-    buf.writeBoolean(listening)
+  override fun onClientReceive(ctx: ClientPlayNetworking.Context) {
+    ctx.client().execute {
+      ClientKeyListener.listening = listening
+    }
   }
 
-  override fun onClientReceive(client: MinecraftClient, handler: ClientPlayNetworkHandler,
-                               responseSender: PacketSender) {
-    ClientKeyListener.listening = listening
+  override fun onServerReceive(ctx: ServerPlayNetworking.Context) {}
+
+  fun encode(buf: RegistryByteBuf) {
+    buf.writeBoolean(listening)
   }
 
   companion object {
     @JvmField
-    val id = ModId("keyboard_listen")
+    val ID = CustomPayload.Id<KeyboardListenPacket>(ModId("keyboard_listen"))
 
-    @JvmStatic
-    fun fromBytes(buf: PacketByteBuf) =
-      KeyboardListenPacket(buf.readBoolean())
+    @JvmField
+    val CODEC: PacketCodec<RegistryByteBuf, KeyboardListenPacket> = PacketCodec.ofStatic<RegistryByteBuf, KeyboardListenPacket>(
+      { buf, packet -> packet.encode(buf) },
+      { buf -> KeyboardListenPacket(buf.readBoolean()) }
+    )
   }
 }

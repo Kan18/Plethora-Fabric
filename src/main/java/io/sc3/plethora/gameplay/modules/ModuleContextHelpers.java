@@ -1,11 +1,12 @@
 package io.sc3.plethora.gameplay.modules;
 
 import com.mojang.authlib.GameProfile;
+import io.sc3.plethora.util.EntityHelpers;
+import io.sc3.plethora.util.ItemStackHelpers;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.MinecraftServer;
-import io.sc3.plethora.util.EntityHelpers;
 
 import javax.annotation.Nullable;
 import java.util.UUID;
@@ -16,30 +17,38 @@ import static net.minecraft.nbt.NbtElement.STRING_TYPE;
 public class ModuleContextHelpers {
     @Nullable
     public static UUID getUuid(ItemStack stack) {
-        NbtCompound nbt = stack.getNbt();
-        if (nbt == null
+        if (!ItemStackHelpers.hasCustomData(stack)) return null;
+
+        NbtCompound nbt = ItemStackHelpers.getCustomData(stack);
+        if (!nbt.contains("id_lower", NUMBER_TYPE)
             || !nbt.contains("id_lower", NUMBER_TYPE)
             || !nbt.contains("id_upper", NUMBER_TYPE)) return null;
         return new UUID(nbt.getLong("id_upper"), nbt.getLong("id_lower"));
     }
 
     public static GameProfile getProfile(ItemStack stack) {
-        NbtCompound nbt = stack.getNbt();
+        if (!ItemStackHelpers.hasCustomData(stack)) return null;
+
+        NbtCompound nbt = ItemStackHelpers.getCustomData(stack);
         UUID uuid = getUuid(stack);
-        if (nbt == null || uuid == null) return null;
+        if (uuid == null) return null;
         return new GameProfile(uuid, nbt.getString("bound_name"));
     }
 
     public static Entity getEntity(MinecraftServer server, ItemStack stack) {
-        NbtCompound nbt = stack.getNbt();
+        if (!ItemStackHelpers.hasCustomData(stack)) return null;
+
+        NbtCompound nbt = ItemStackHelpers.getCustomData(stack);
         UUID uuid = getUuid(stack);
-        if (nbt == null || uuid == null) return null;
+        if (uuid == null) return null;
         return EntityHelpers.getEntityFromUuid(server, uuid);
     }
 
     public static String getEntityName(ItemStack stack) {
-        NbtCompound nbt = stack.getNbt();
-        return nbt != null && nbt.contains("bound_name", STRING_TYPE) ? nbt.getString("bound_name") : null;
+        if (!ItemStackHelpers.hasCustomData(stack)) return null;
+
+        NbtCompound nbt = ItemStackHelpers.getCustomData(stack);
+        return nbt.contains("bound_name", STRING_TYPE) ? nbt.getString("bound_name") : null;
     }
 
     public static int getLevel(ItemStack stack) {

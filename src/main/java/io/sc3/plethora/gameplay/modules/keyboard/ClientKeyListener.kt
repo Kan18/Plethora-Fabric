@@ -50,7 +50,7 @@ object ClientKeyListener {
 
       if (keyPresses.isNotEmpty() || chars.isNotEmpty() || releases.isNotEmpty()) {
         val packet = KeyboardKeyPacket(keyPresses, chars, releases)
-        ClientPlayNetworking.send(KeyboardKeyPacket.id, packet.toBytes())
+        ClientPlayNetworking.send(packet)
 
         keyPressEvents.clear()
         charEvents.clear()

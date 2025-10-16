@@ -6,6 +6,7 @@ import io.sc3.plethora.gameplay.modules.glasses.networking.CanvasAddPacket
 import io.sc3.plethora.gameplay.modules.glasses.networking.CanvasRemovePacket
 import io.sc3.plethora.gameplay.modules.glasses.networking.CanvasUpdatePacket
 import io.sc3.plethora.gameplay.neural.NeuralComputerHandler.MODULE_DATA
+import net.minecraft.component.DataComponentTypes
 import io.sc3.plethora.gameplay.neural.NeuralHelpers
 import io.sc3.plethora.gameplay.registry.PlethoraModules.GLASSES_S
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap
@@ -16,11 +17,10 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
-import net.fabricmc.fabric.api.util.NbtType.COMPOUND
-import net.fabricmc.fabric.api.util.NbtType.NUMBER
 import net.minecraft.client.MinecraftClient
 import net.minecraft.client.gui.DrawContext
 import net.minecraft.entity.player.PlayerEntity
+import net.minecraft.nbt.NbtElement
 import java.util.concurrent.atomic.AtomicInteger
 
 object CanvasHandler {
@@ -41,14 +41,26 @@ object CanvasHandler {
   fun addServer(canvas: CanvasServer) {
     synchronized(server) {
       server.add(canvas)
-      canvas.makeAddPacket()?.let { ServerPlayNetworking.send(canvas.player, CanvasAddPacket.id, it.toBytes()) }
+      canvas.makeAddPacket()?.let { packet ->
+        try {
+          ServerPlayNetworking.send(canvas.player, packet)
+        } catch (e: Exception) {
+          Plethora.log.error("Error sending canvas add packet", e)
+        }
+      }
     }
   }
 
   fun removeServer(canvas: CanvasServer) {
     synchronized(server) {
       server.remove(canvas)
-      canvas.makeRemovePacket()?.let { ServerPlayNetworking.send(canvas.player, CanvasRemovePacket.id, it.toBytes()) }
+      canvas.makeRemovePacket()?.let { packet ->
+        try {
+          ServerPlayNetworking.send(canvas.player, packet)
+        } catch (e: Exception) {
+          Plethora.log.error("Error sending canvas remove packet", e)
+        }
+      }
     }
   }
 
@@ -75,9 +87,9 @@ object CanvasHandler {
   fun update() {
     synchronized(server) {
       for (canvas in server) {
-        canvas.makeUpdatePacket()?.let {
+        canvas.makeUpdatePacket()?.let { packet ->
           try {
-            ServerPlayNetworking.send(canvas.player, CanvasUpdatePacket.id, it.toBytes())
+            ServerPlayNetworking.send(canvas.player, packet)
           } catch (e: Exception) {
             Plethora.log.error("Error sending canvas update packet", e)
           }
@@ -94,14 +106,15 @@ object CanvasHandler {
     if (optStack.isEmpty) return null
     val stack = optStack.get()
 
-    val nbt = stack.nbt
-    if (nbt == null || !nbt.contains(MODULE_DATA, COMPOUND)) return null
+    val nbtComponent = stack.get(DataComponentTypes.CUSTOM_DATA) ?: return null
+    val nbt = nbtComponent.nbt
+    if (!nbt.contains(MODULE_DATA, NbtElement.COMPOUND_TYPE.toInt())) return null
 
     val modules = nbt.getCompound(MODULE_DATA)
-    if (!modules.contains(GLASSES_S, COMPOUND)) return null
+    if (!modules.contains(GLASSES_S, NbtElement.COMPOUND_TYPE.toInt())) return null
 
     val data = modules.getCompound(GLASSES_S)
-    if (!data.contains("id", NUMBER)) return null
+    if (!data.contains("id", NbtElement.NUMBER_TYPE.toInt())) return null
 
     val id = data.getInt("id")
     return getClient(id)

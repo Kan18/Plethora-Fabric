@@ -4,14 +4,16 @@ import dan200.computercraft.core.computer.ComputerSide
 import dan200.computercraft.impl.PocketUpgrades
 import dan200.computercraft.shared.computer.core.ComputerFamily.ADVANCED
 import dan200.computercraft.shared.computer.core.ServerComputer
+import dan200.computercraft.shared.computer.core.TerminalSize
 import io.sc3.plethora.Plethora
 import io.sc3.plethora.core.executor.TaskRunner
 import io.sc3.plethora.gameplay.neural.NeuralComputerHandler.HEIGHT
 import io.sc3.plethora.gameplay.neural.NeuralComputerHandler.WIDTH
 import io.sc3.plethora.gameplay.neural.NeuralHelpers.INV_SIZE
 import io.sc3.plethora.util.Helpers
+import io.sc3.plethora.util.ItemStackHelpers
+import net.minecraft.component.DataComponentTypes
 import net.minecraft.entity.LivingEntity
-import net.minecraft.inventory.Inventories
 import net.minecraft.item.ItemStack
 import net.minecraft.nbt.NbtCompound
 import net.minecraft.server.world.ServerWorld
@@ -26,7 +28,9 @@ class NeuralComputer(
   pos: BlockPos,
   computerId: Int,
   label: String?
-) : ServerComputer(world, pos, properties(computerId, ADVANCED).label(label).terminalSize(WIDTH, HEIGHT)) {
+) : ServerComputer(world, pos, properties(computerId, ADVANCED)
+  .label(label)
+  .terminalSize(TerminalSize(WIDTH, HEIGHT))) {
   var entity: WeakReference<LivingEntity>? = null
     private set
 
@@ -42,7 +46,7 @@ class NeuralComputer(
 
   fun readModuleData(nbt: NbtCompound) {
     for (key in nbt.keys) {
-      moduleData[Identifier(key)] = nbt.getCompound(key)
+      moduleData[Identifier.of(key)] = nbt.getCompound(key)
     }
   }
 
@@ -70,12 +74,17 @@ class NeuralComputer(
       entity = if (owner.isAlive) WeakReference(owner) else null
     }
 
-    setPosition(owner.entityWorld as ServerWorld, owner.blockPos)
+    val serverWorld = owner.entityWorld as ServerWorld
+    val registries = serverWorld.registryManager
+
+    setPosition(serverWorld, owner.blockPos)
 
     // Sync changed slots
     if (dirty != 0) {
-      stacks.clear()
-      Inventories.readNbt(neuralStack.orCreateNbt, stacks)
+      for (i in stacks.indices) {
+        stacks[i] = ItemStack.EMPTY
+      }
+      neuralStack.get(DataComponentTypes.CONTAINER)?.copyTo(stacks)
       moduleHash = Helpers.hashStacks(stacks.subList(NeuralHelpers.PERIPHERAL_SIZE, INV_SIZE))
     }
 
@@ -84,10 +93,10 @@ class NeuralComputer(
       val stack = stacks[slot]
       if (stack.isEmpty) continue
 
-      val upgrade = PocketUpgrades.instance()[stack] ?: continue
+      val upgradeData = PocketUpgrades.instance().get(registries, stack) ?: continue
       val side = ComputerSide.valueOf(if (slot < NeuralHelpers.BACK) slot else slot + 1)
       val peripheral = getPeripheral(side) ?: continue
-      upgrade.upgrade.update(access, peripheral)
+      upgradeData.upgrade().update(access, peripheral)
     }
 
     if (dirty != 0) {
@@ -123,7 +132,9 @@ class NeuralComputer(
         nbt.put(key.toString(), value)
       }
 
-      neuralStack.orCreateNbt.put(NeuralComputerHandler.MODULE_DATA, nbt)
+      ItemStackHelpers.updateCustomData(neuralStack) { data ->
+        data.put(NeuralComputerHandler.MODULE_DATA, nbt)
+      }
       return true
     }
 

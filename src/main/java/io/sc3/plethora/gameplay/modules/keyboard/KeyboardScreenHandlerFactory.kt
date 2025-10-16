@@ -3,8 +3,9 @@ package io.sc3.plethora.gameplay.modules.keyboard
 import dan200.computercraft.shared.computer.blocks.AbstractComputerBlockEntity
 import dan200.computercraft.shared.computer.core.ServerComputer
 import dan200.computercraft.shared.computer.core.ServerContext
+import dan200.computercraft.shared.computer.inventory.AbstractComputerMenu
 import dan200.computercraft.shared.computer.inventory.ComputerMenuWithoutInventory
-import io.sc3.plethora.gameplay.registry.Registration.ModScreens.KEYBOARD_HANDLER_TYPE
+import io.sc3.plethora.gameplay.registry.Registration.ModScreens.KEYBOARD
 import net.minecraft.entity.player.PlayerEntity
 import net.minecraft.entity.player.PlayerInventory
 import net.minecraft.screen.NamedScreenHandlerFactory
@@ -23,7 +24,7 @@ class KeyboardScreenHandlerFactory(
   override fun getDisplayName() = name
 
   override fun createMenu(syncId: Int, inv: PlayerInventory, player: PlayerEntity): ScreenHandler =
-    ComputerMenuWithoutInventory(KEYBOARD_HANDLER_TYPE, syncId, inv, ::canUse, computer,)
+    ComputerMenuWithoutInventory(KEYBOARD, syncId, inv, ::canUse, computer)
 
   private fun canUse(player: PlayerEntity): Boolean {
     if (!player.isAlive) return false
@@ -35,7 +36,7 @@ class KeyboardScreenHandlerFactory(
     val registry = ServerContext.get(world.server).registry()
 
     // Ensure the computer still exists
-    val newComputer = registry.get(computer.instanceID)
+    val newComputer = registry.get(computer.instanceUUID)
     if (newComputer != computer) return false
 
     // Find the computer in the world, and perform the same canUseKeyboard check on its (new?) block entity. This allows

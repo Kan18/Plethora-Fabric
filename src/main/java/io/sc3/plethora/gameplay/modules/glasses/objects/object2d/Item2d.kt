@@ -41,7 +41,7 @@ class Item2d(
     position = ByteBufUtils.readVec2d(buf)
     scale = buf.readFloat()
 
-    val name = Identifier(buf.readString())
+    val name = Identifier.of(buf.readString())
     item = Registries.ITEM[name]
   }
 
@@ -50,12 +50,10 @@ class Item2d(
     val matrices = ctx.matrices
     matrices.push()
 
-    matrices.translate(position.x(), position.y(), 0.0)
-    matrices.scale(scale, scale, 1f)
+    matrices.translate(position.x().toFloat(), position.y().toFloat(), 0f)
+    matrices.scale(scale, scale, scale)
 
-    // RenderSystem.enableRescaleNormal();
-    // RenderSystem.enableAlpha();
-    RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f)
+    RenderSystem.setShaderColor(1f, 1f, 1f, 1f)
     RenderSystem.enableDepthTest()
     RenderSystem.enableBlend()
     RenderSystem.blendFuncSeparate(
@@ -65,22 +63,8 @@ class Item2d(
       GlStateManager.DstFactor.ZERO
     )
 
-    if (stack == null) stack = ItemStack(item)
-
-    val renderStack = RenderSystem.getModelViewStack()
-    renderStack.push()
-    // renderStack.loadIdentity();
-    renderStack.multiplyPositionMatrix(matrices.peek().positionMatrix)
-    RenderSystem.applyModelViewMatrix()
-
-    matrices.push()
-    ctx.drawItem(stack, 0, 0)
-    matrices.pop()
-
-    renderStack.pop()
-    RenderSystem.applyModelViewMatrix()
-    RenderSystem.enableBlend()
-
+    val renderStack = stack ?: ItemStack(item).also { stack = it }
+    ctx.drawItem(renderStack, 0, 0)
     matrices.pop()
   }
 }

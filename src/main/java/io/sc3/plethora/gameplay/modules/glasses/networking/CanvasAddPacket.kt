@@ -7,40 +7,50 @@ import io.sc3.plethora.gameplay.modules.glasses.canvas.CanvasHandler
 import io.sc3.plethora.gameplay.modules.glasses.objects.BaseObject
 import io.sc3.plethora.gameplay.modules.glasses.objects.ObjectRegistry.read
 import io.sc3.plethora.gameplay.modules.glasses.objects.ObjectRegistry.write
-import net.fabricmc.fabric.api.networking.v1.PacketSender
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
 import net.minecraft.client.MinecraftClient
-import net.minecraft.client.network.ClientPlayNetworkHandler
-import net.minecraft.network.PacketByteBuf
+import net.minecraft.network.RegistryByteBuf
+import net.minecraft.network.codec.PacketCodec
+import net.minecraft.network.packet.CustomPayload
 
 data class CanvasAddPacket(
   var canvasId: Int = 0,
   var objects: Collection<BaseObject> = emptyList()
 ): ScLibraryPacket() {
-  override val id = CanvasAddPacket.id
+  override fun getId(): CustomPayload.Id<CanvasAddPacket> = ID
 
-  override fun toBytes(buf: PacketByteBuf) {
+  override fun onClientReceive(ctx: ClientPlayNetworking.Context) {
+    val client = ctx.client()
+    client.execute {
+      val canvas = CanvasClient(canvasId)
+      objects.sortedWith(BaseObject.SORTING_ORDER).forEach(canvas::updateObject)
+      CanvasHandler.addClient(canvas)
+    }
+  }
+
+  override fun onServerReceive(ctx: ServerPlayNetworking.Context) {}
+
+  fun encode(buf: RegistryByteBuf) {
     buf.writeInt(canvasId)
     buf.writeCollection(objects, ::write)
   }
 
-  override fun onClientReceive(client: MinecraftClient, handler: ClientPlayNetworkHandler,
-                               responseSender: PacketSender) {
-    val canvas = CanvasClient(canvasId)
-    objects.onEach(canvas::updateObject)
-    CanvasHandler.addClient(canvas)
-  }
-
   companion object {
     @JvmField
-    val id = ModId("canvas_add")
+    val ID = CustomPayload.Id<CanvasAddPacket>(ModId("canvas_add"))
+
+    @JvmField
+    val CODEC: PacketCodec<RegistryByteBuf, CanvasAddPacket> = PacketCodec.ofStatic<RegistryByteBuf, CanvasAddPacket>(
+      { buf, packet -> packet.encode(buf) },
+      ::read
+    )
 
     @JvmStatic
-    fun fromBytes(buf: PacketByteBuf): CanvasAddPacket {
+    fun read(buf: RegistryByteBuf): CanvasAddPacket {
       val canvasId = buf.readInt()
       val objects = buf.readCollection({ mutableListOf<BaseObject>() }, ::read)
-
-      objects.sortWith(BaseObject.SORTING_ORDER) // Sort by ID to guarantee parents are loaded before their children
-
+      objects.sortWith(BaseObject.SORTING_ORDER)
       return CanvasAddPacket(canvasId, objects)
     }
   }

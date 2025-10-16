@@ -13,9 +13,8 @@ class DamageTypeTagProvider(
   out: FabricDataOutput,
   future: CompletableFuture<RegistryWrapper.WrapperLookup>
 ) : FabricTagProvider<DamageType>(out, RegistryKeys.DAMAGE_TYPE, future) {
-  override fun configure(arg: RegistryWrapper.WrapperLookup) {
+  override fun configure(registries: RegistryWrapper.WrapperLookup) {
     getOrCreateTagBuilder(DamageTypeTags.IS_PROJECTILE).add(Registration.ModDamageSources.LASER)
     getOrCreateTagBuilder(DamageTypeTags.IS_FIRE).add(Registration.ModDamageSources.LASER)
   }
 }
-

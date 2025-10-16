@@ -23,6 +23,7 @@ import net.minecraft.entity.Entity
 import net.minecraft.entity.EntityType
 import net.minecraft.entity.LivingEntity
 import net.minecraft.entity.damage.DamageSource
+import net.minecraft.entity.data.DataTracker
 import net.minecraft.entity.effect.StatusEffectInstance
 import net.minecraft.entity.effect.StatusEffects
 import net.minecraft.entity.player.PlayerEntity
@@ -31,6 +32,7 @@ import net.minecraft.nbt.NbtCompound
 import net.minecraft.registry.Registries
 import net.minecraft.registry.RegistryKeys
 import net.minecraft.server.world.ServerWorld
+import net.minecraft.server.network.ServerPlayerEntity
 import net.minecraft.sound.SoundCategory
 import net.minecraft.sound.SoundEvents.ITEM_FLINTANDSTEEL_USE
 import net.minecraft.util.Identifier
@@ -58,12 +60,15 @@ class LaserEntity : Entity, IPlayerOwnable {
   private var shooterPos: WorldPosition? = null
 
   var potency = 0.0f
-  var spawnTime = world.time
+  var spawnTime = 0L
 
-  constructor(entityType: EntityType<out LaserEntity>, world: World) : super(entityType, world)
+  constructor(entityType: EntityType<out LaserEntity>, world: World) : super(entityType, world) {
+    spawnTime = world.time
+  }
 
   constructor(world: World, @Nonnull shooter: Entity,
               inaccuracy: Float, potency: Float) : super(Registration.LASER_ENTITY, world) {
+    spawnTime = world.time
     this.potency = potency
     setShooter(shooter, PlayerHelpers.getProfile(shooter))
 
@@ -95,9 +100,7 @@ class LaserEntity : Entity, IPlayerOwnable {
     shooterOwner = profile
   }
 
-  override fun initDataTracker() {
-    // TODO: ?
-  }
+  override fun initDataTracker(builder: DataTracker.Builder) {}
 
   fun shoot(vx: Double, vy: Double, vz: Double, velocity: Float, inaccuracy: Float) {
     val vec3d = Vec3d(vx, vy, vz)
@@ -117,7 +120,7 @@ class LaserEntity : Entity, IPlayerOwnable {
   }
 
   override fun updateTrackedPositionAndAngles(x: Double, y: Double, z: Double, yaw: Float, pitch: Float,
-                                              interpolationSteps: Int, interpolate: Boolean) {
+                                              interpolationSteps: Int) {
     setPosition(x, y, z)
     setRotation(yaw, pitch)
   }
@@ -225,12 +228,7 @@ class LaserEntity : Entity, IPlayerOwnable {
 
         // Handle collision
         if (collision != null && collision.type != HitResult.Type.MISS) {
-          val blockPos = BlockPos.ofFloored(collision.pos)
-          if (collision.type == HitResult.Type.BLOCK && world.getBlockState(blockPos).isOf(Blocks.NETHER_PORTAL)) {
-            setInNetherPortal(blockPos)
-          } else {
-            onImpact(collision)
-          }
+          onImpact(collision)
         }
       }
     } else {
@@ -424,20 +422,27 @@ class LaserEntity : Entity, IPlayerOwnable {
     private fun syncFromEntity(player: PlayerEntity, from: Entity) {
       val fromPos = from.pos
       val fromWorld = from.entityWorld
-
-      if (player.world != fromWorld && fromWorld is ServerWorld) {
-        player.moveToWorld(fromWorld)
+      if (player is ServerPlayerEntity) {
+        if (fromWorld is ServerWorld) {
+          player.teleport(fromWorld, fromPos.x, fromPos.y, fromPos.z, from.yaw, from.pitch)
+        } else {
+          player.teleport(player.serverWorld, fromPos.x, fromPos.y, fromPos.z, from.yaw, from.pitch)
+        }
+      } else {
+        player.updatePositionAndAngles(fromPos.x, fromPos.y, fromPos.z, from.yaw, from.pitch)
       }
-
-      player.updatePositionAndAngles(fromPos.x, fromPos.y, fromPos.z, from.yaw, from.pitch)
     }
 
     private fun syncFromPos(player: PlayerEntity, @Nonnull world: World, pos: Vec3d, yaw: Float, pitch: Float) {
-      if (player.world != world && world is ServerWorld) {
-        player.moveToWorld(world)
+      if (player is ServerPlayerEntity) {
+        if (world is ServerWorld) {
+          player.teleport(world, pos.x, pos.y, pos.z, yaw, pitch)
+        } else {
+          player.teleport(player.serverWorld, pos.x, pos.y, pos.z, yaw, pitch)
+        }
+      } else {
+        player.updatePositionAndAngles(pos.x, pos.y, pos.z, yaw, pitch)
       }
-
-      player.updatePositionAndAngles(pos.x, pos.y, pos.z, yaw, pitch)
     }
 
     @JvmStatic

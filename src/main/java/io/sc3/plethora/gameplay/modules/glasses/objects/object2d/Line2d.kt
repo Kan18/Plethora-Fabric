@@ -66,21 +66,19 @@ class Line2d(
     RenderSystem.lineWidth(scale)
 
     val matrices = ctx.matrices
-    val buffer = Tessellator.getInstance().buffer
+    val tessellator = Tessellator.getInstance()
+    val buffer = tessellator.begin(VertexFormat.DrawMode.LINES, VertexFormats.LINES)
     val matrix = matrices.peek().positionMatrix
-    val normal = matrices.peek().normalMatrix
 
     RenderSystem.setShader(GameRenderer::getRenderTypeLinesProgram)
-
-    buffer.begin(VertexFormat.DrawMode.LINES, VertexFormats.LINES)
     buffer
       .vertex(matrix, start.x.toFloat(), start.y.toFloat(), 0f)
       .color(red, green, blue, alpha)
-      .normal(normal, 0f, 1f, 0f).next()
+      .normal(0f, 1f, 0f)
     buffer
       .vertex(matrix, end.x.toFloat(), end.y.toFloat(), 0f)
       .color(red, green, blue, alpha)
-      .normal(normal, 0f, 1f, 0f).next()
+      .normal(0f, 1f, 0f)
 
     BufferRenderer.drawWithGlobalProgram(buffer.end())
     RenderSystem.lineWidth(1f)

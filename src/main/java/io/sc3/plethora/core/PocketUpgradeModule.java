@@ -3,8 +3,13 @@ package io.sc3.plethora.core;
 import com.mojang.authlib.GameProfile;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.peripheral.IPeripheral;
+import dan200.computercraft.api.pocket.AbstractPocketUpgrade;
 import dan200.computercraft.api.pocket.IPocketAccess;
 import dan200.computercraft.api.pocket.IPocketUpgrade;
+import dan200.computercraft.api.upgrades.UpgradeType;
+import net.minecraft.component.ComponentChanges;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.NbtComponent;
 import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
@@ -28,6 +33,7 @@ import io.sc3.plethora.api.module.SingletonModuleContainer;
 import io.sc3.plethora.api.reference.ConstantReference;
 import io.sc3.plethora.api.reference.IReference;
 import io.sc3.plethora.core.executor.TaskRunner;
+import io.sc3.plethora.gameplay.registry.Registration;
 import io.sc3.plethora.util.PlayerHelpers;
 
 import javax.annotation.Nonnull;
@@ -38,59 +44,49 @@ import java.util.Objects;
 /**
  * Wraps a module item as a pocket upgrade.
  */
-public class PocketUpgradeModule implements IPocketUpgrade {
+public class PocketUpgradeModule extends AbstractPocketUpgrade {
 	private final IModuleHandler handler;
 	private final ItemStack stack;
-	private final String adjective;
+	private final Identifier moduleId;
 
 	public PocketUpgradeModule(@Nonnull ItemStack stack, @Nonnull IModuleHandler handler, @Nonnull String adjective) {
+		super(adjective, stack);
 		this.handler = handler;
 		this.stack = stack;
-		this.adjective = adjective;
+		this.moduleId = handler.getModule();
 	}
 
 	@Nonnull
-	@Override
-	public Identifier getUpgradeID() {
-		return handler.getModule();
+	public IModuleHandler getHandler() {
+		return handler;
 	}
 
 	@Nonnull
-	@Override
-	public String getUnlocalisedAdjective() {
-		return adjective;
+	public Identifier getModuleId() {
+		return moduleId;
 	}
 
-	@Nonnull
 	@Override
-	public ItemStack getCraftingItem() {
-		return stack;
+	public UpgradeType<? extends IPocketUpgrade> getType() {
+		return Registration.ModPocketUpgradeTypes.MODULE;
 	}
 
 	@Override
 	public IPeripheral createPeripheral(@Nonnull final IPocketAccess pocket) {
-		final Identifier thisModule = handler.getModule();
-
-		String moduleName = thisModule.toString();
-		// TODO: Check module blacklist
-//		if (ConfigCore.Blacklist.blacklistModulesPocket.contains(moduleName) || ConfigCore.Blacklist.blacklistModules.contains(moduleName)) {
-//			return null;
-//		}
-
+		// TODO: Module blacklist check?
 		MethodRegistry registry = MethodRegistry.instance;
 
 		final Entity entity = pocket.getEntity();
-    if (entity == null) return null;
+		if (entity == null) return null;
 
 		final PocketModuleAccess access = new PocketModuleAccess(pocket, handler);
 		final IModuleContainer container = access.getContainer();
-		IReference<IModuleContainer> containerRef = new ConstantReference<IModuleContainer>() {
+		IReference<IModuleContainer> containerRef = new ConstantReference<>() {
 			@Nonnull
 			@Override
 			public IModuleContainer get() throws LuaException {
-				if (pocket.getUpgrade()==null || !pocket.getUpgrade().upgrade().getUpgradeID().equals(getUpgradeID())) {
-					throw new LuaException("The upgrade is gone");
-				}
+				var upgrade = pocket.getUpgrade();
+				if (upgrade == null || upgrade.upgrade() != PocketUpgradeModule.this) throw new LuaException("The upgrade is gone");
 				return container;
 			}
 
@@ -113,8 +109,6 @@ public class PocketUpgradeModule implements IPocketUpgrade {
 				@Override
 				public Entity get() throws LuaException {
 					Entity accessEntity = pocket.getEntity();
-
-					// TODO: Just do a null check?
 					if (accessEntity != entity) throw new LuaException("Entity has changed");
 					return accessEntity;
 				}
@@ -129,24 +123,27 @@ public class PocketUpgradeModule implements IPocketUpgrade {
 		handler.getAdditionalContext(stack, access, factory);
 
 		Pair<List<RegisteredMethod<?>>, List<UnbakedContext<?>>> paired = registry.getMethodsPaired(factory.getBaked());
-		return paired.getLeft().isEmpty() ? null : new PocketPeripheral(this, access, paired, factory.getAttachments());
+		if (paired.getLeft().isEmpty()) return null;
+
+		var peripheral = new PocketPeripheral(this, access, paired, factory.getAttachments());
+		access.wrapper = peripheral;
+		return peripheral;
 	}
 
 	@Override
-	public void update(@Nonnull IPocketAccess access, IPeripheral peripheral) {
+	public void update(@Nonnull IPocketAccess access, @Nullable IPeripheral peripheral) {
 		if (peripheral instanceof PocketPeripheral methodWrapper) {
-			// Invalidate peripheral
 			if (methodWrapper.getEntity() != access.getEntity()) {
 				access.invalidatePeripheral();
+				return;
 			}
 
-			// Update the task runner
 			methodWrapper.getRunner().update();
 		}
 	}
 
 	@Override
-	public boolean onRightClick(@Nonnull World world, @Nonnull IPocketAccess access, IPeripheral peripheral) {
+	public boolean onRightClick(@Nonnull World world, @Nonnull IPocketAccess access, @Nullable IPeripheral peripheral) {
 		return false;
 	}
 
@@ -158,9 +155,8 @@ public class PocketUpgradeModule implements IPocketUpgrade {
 			Pair<List<RegisteredMethod<?>>, List<UnbakedContext<?>>> methods,
 			List<IAttachable> attachments
 		) {
-			super(owner.getUpgradeID().toString(), owner, methods, new TaskRunner(), attachments);
+			super(owner.moduleId.toString(), owner, methods, new TaskRunner(), attachments);
 			entity = access.entity;
-			access.wrapper = this;
 		}
 
 		public Entity getEntity() {
@@ -169,7 +165,7 @@ public class PocketUpgradeModule implements IPocketUpgrade {
 
 		@Override
 		public boolean equals(IPeripheral other) {
-			return super.equals(other) && other instanceof PocketPeripheral && entity == ((PocketPeripheral) other).entity;
+			return super.equals(other) && other instanceof PocketPeripheral otherPeripheral && entity == otherPeripheral.entity;
 		}
 	}
 
@@ -180,12 +176,17 @@ public class PocketUpgradeModule implements IPocketUpgrade {
 		private final Entity entity;
 		private final IWorldLocation location;
 		private final IModuleContainer container;
+		private final NbtCompound data;
 
 		private PocketModuleAccess(IPocketAccess access, IModuleHandler handler) {
 			entity = access.getEntity();
 			location = new EntityWorldLocation(entity);
 			this.access = access;
 			container = new SingletonModuleContainer(handler.getModule());
+
+			var patch = access.getUpgradeData();
+			var customData = patch.get(DataComponentTypes.CUSTOM_DATA);
+			data = customData.map(NbtComponent::copyNbt).orElseGet(NbtCompound::new);
 		}
 
 		@Nonnull
@@ -209,7 +210,7 @@ public class PocketUpgradeModule implements IPocketUpgrade {
 		@Nonnull
 		@Override
 		public NbtCompound getData() {
-			return access.getUpgradeNBTData();
+			return data;
 		}
 
 		@Nonnull
@@ -220,7 +221,10 @@ public class PocketUpgradeModule implements IPocketUpgrade {
 
 		@Override
 		public void markDataDirty() {
-			access.updateUpgradeNBTData();
+			var patch = data.isEmpty()
+				? ComponentChanges.EMPTY
+				: ComponentChanges.builder().add(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(data.copy())).build();
+			access.setUpgradeData(patch);
 		}
 
 		@Override
@@ -285,7 +289,7 @@ public class PocketUpgradeModule implements IPocketUpgrade {
 		@Nonnull
 		@Override
 		public Box getBounds() {
-			return lastEntity.getBoundingBox(); // TODO: Can collision bounding box be used here? Is it even needed?
+			return lastEntity.getBoundingBox();
 		}
 
 		@Nonnull

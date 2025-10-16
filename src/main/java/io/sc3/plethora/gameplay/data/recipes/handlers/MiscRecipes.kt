@@ -11,20 +11,20 @@ import io.sc3.plethora.gameplay.data.recipes.inventoryChange
 import io.sc3.plethora.gameplay.registry.Registration.ModItems
 import net.fabricmc.fabric.api.tag.convention.v1.ConventionalItemTags
 import net.minecraft.data.server.recipe.CraftingRecipeJsonBuilder
-import net.minecraft.data.server.recipe.RecipeJsonProvider
+import net.minecraft.data.server.recipe.RecipeExporter
 import net.minecraft.data.server.recipe.ShapedRecipeJsonBuilder
 import net.minecraft.item.Items
 import net.minecraft.recipe.book.RecipeCategory
 import net.minecraft.registry.Registries.RECIPE_SERIALIZER
 import net.minecraft.registry.Registry.register
-import java.util.function.Consumer
+import net.minecraft.registry.RegistryWrapper
 
 object MiscRecipes : RecipeHandler {
   override fun registerSerializers() {
     register(RECIPE_SERIALIZER, ModId("neural_interface"), NeuralInterfaceRecipe.Serializer)
   }
 
-  override fun generateRecipes(exporter: Consumer<RecipeJsonProvider>) {
+  override fun generateRecipes(exporter: RecipeExporter, wrapper: RegistryWrapper.WrapperLookup) {
     // Manipulator Mark I
     ShapedRecipeJsonBuilder
       .create(RecipeCategory.MISC, ModItems.MANIPULATOR_MARK_1)

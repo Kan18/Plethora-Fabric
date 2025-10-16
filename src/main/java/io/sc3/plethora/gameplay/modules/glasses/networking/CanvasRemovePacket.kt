@@ -2,32 +2,39 @@ package io.sc3.plethora.gameplay.modules.glasses.networking
 
 import io.sc3.library.networking.ScLibraryPacket
 import io.sc3.plethora.Plethora.ModId
-import io.sc3.plethora.gameplay.modules.glasses.canvas.CanvasHandler.getClient
-import io.sc3.plethora.gameplay.modules.glasses.canvas.CanvasHandler.removeClient
-import net.fabricmc.fabric.api.networking.v1.PacketSender
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.network.ClientPlayNetworkHandler
-import net.minecraft.network.PacketByteBuf
+import io.sc3.plethora.gameplay.modules.glasses.canvas.CanvasHandler
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
+import net.minecraft.network.RegistryByteBuf
+import net.minecraft.network.codec.PacketCodec
+import net.minecraft.network.packet.CustomPayload
 
 data class CanvasRemovePacket(var canvasId: Int = 0): ScLibraryPacket() {
-  override val id = CanvasRemovePacket.id
+  override fun getId(): CustomPayload.Id<CanvasRemovePacket> = ID
 
-  override fun toBytes(buf: PacketByteBuf) {
-    buf.writeInt(canvasId)
+  override fun onClientReceive(ctx: ClientPlayNetworking.Context) {
+    val client = ctx.client()
+    client.execute {
+      CanvasHandler.getClient(canvasId)?.let { canvas ->
+        CanvasHandler.removeClient(canvas)
+      }
+    }
   }
 
-  override fun onClientReceive(client: MinecraftClient, handler: ClientPlayNetworkHandler,
-                               responseSender: PacketSender) {
-    val canvas = getClient(canvasId) ?: return
-    removeClient(canvas)
+  override fun onServerReceive(ctx: ServerPlayNetworking.Context) {}
+
+  fun encode(buf: RegistryByteBuf) {
+    buf.writeInt(canvasId)
   }
 
   companion object {
     @JvmField
-    val id = ModId("canvas_remove")
+    val ID = CustomPayload.Id<CanvasRemovePacket>(ModId("canvas_remove"))
 
-    @JvmStatic
-    fun fromBytes(buf: PacketByteBuf) =
-      CanvasRemovePacket(buf.readInt())
+    @JvmField
+    val CODEC: PacketCodec<RegistryByteBuf, CanvasRemovePacket> = PacketCodec.ofStatic<RegistryByteBuf, CanvasRemovePacket>(
+      { buf, packet -> packet.encode(buf) },
+      { buf -> CanvasRemovePacket(buf.readInt()) }
+    )
   }
 }

@@ -52,6 +52,9 @@
     "sc-library": "1.x",
     "trinkets": ">=3.7.0"
   },
+  "suggests": {
+    "sc-goodies": ">=1.14.0"
+  },
   "custom": {
     "cardinal-components": [
       "plethora:neural_interface_inventory"

@@ -23,6 +23,6 @@ class NeuralInterfaceTrinketRenderer : TrinketRenderer {
     TrinketRenderer.followBodyRotations(entity, model)
 
     val consumer = vertexConsumers.getBuffer(model.getLayer(tex))
-    model.render(matrices, consumer, light, OverlayTexture.DEFAULT_UV, 1f, 1f, 1f, 1f)
+    model.render(matrices, consumer, light, OverlayTexture.DEFAULT_UV, -1)
   }
 }

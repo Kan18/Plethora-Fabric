@@ -16,7 +16,7 @@ class BlockTagProvider(
   out: FabricDataOutput,
   future: CompletableFuture<RegistryWrapper.WrapperLookup>
 ) : FabricTagProvider<Block>(out, RegistryKeys.BLOCK, future) {
-  override fun configure(arg: RegistryWrapper.WrapperLookup) {
+  override fun configure(registries: RegistryWrapper.WrapperLookup) {
     getOrCreateTagBuilder(BlockTags.PICKAXE_MINEABLE).add(
       ModBlocks.MANIPULATOR_MARK_1,
       ModBlocks.MANIPULATOR_MARK_2,
@@ -31,4 +31,3 @@ class BlockTagProvider(
       .addOptionalTag(BlockTags.TALL_FLOWERS)
   }
 }
-

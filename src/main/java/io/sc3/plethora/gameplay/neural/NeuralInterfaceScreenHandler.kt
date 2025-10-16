@@ -6,7 +6,7 @@ import dan200.computercraft.shared.computer.inventory.AbstractComputerMenu
 import dan200.computercraft.shared.network.container.ComputerContainerData
 import io.sc3.plethora.gameplay.client.gui.NeuralInterfaceScreen.Companion.BORDER
 import io.sc3.plethora.gameplay.neural.NeuralHelpers.INV_SIZE
-import io.sc3.plethora.gameplay.registry.Registration.ModScreens.NEURAL_INTERFACE_HANDLER_TYPE
+import io.sc3.plethora.gameplay.registry.Registration.ModScreens.NEURAL_INTERFACE
 import io.sc3.plethora.util.Vec2i
 import net.minecraft.entity.LivingEntity
 import net.minecraft.entity.player.PlayerEntity
@@ -25,7 +25,12 @@ class NeuralInterfaceScreenHandler private constructor(
   computer: ServerComputer?,
   data: ComputerContainerData?,
 ) : AbstractComputerMenu(
-  NEURAL_INTERFACE_HANDLER_TYPE, syncId, canUse, ADVANCED, computer, data
+  NEURAL_INTERFACE,
+  syncId,
+  canUse,
+  ADVANCED,
+  computer,
+  data
 ) {
   val peripheralSlots: List<Slot>
   val moduleSlots: List<Slot>

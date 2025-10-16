@@ -20,15 +20,21 @@ object LivingEntityMeta : BaseMetaProvider<LivingEntity>() {
           "chestplate" to context.wrappedStack(EquipmentSlot.CHEST),
           "helmet"     to context.wrappedStack(EquipmentSlot.HEAD),
         ),
-        "trinkets" to TrinketsApi.getTrinketComponent(this).map {
-          it.inventory.mapValues { (_, group) ->
-            group.mapValues { (_, items) -> ContextHelpers.getInventoryItems(context, items) }
+        "trinkets" to TrinketsApi.getTrinketComponent(this).map { component ->
+          component.inventory.entries.associate { entry ->
+            val groupKey = entry.key
+            val slots = entry.value
+            groupKey to slots.entries.associate { slotEntry ->
+              val slotKey = slotEntry.key
+              val items = slotEntry.value
+              slotKey to ContextHelpers.getInventoryItems(context, items)
+            }
           }
         }.orElse(null),
         "heldItem"     to context.wrappedStack(EquipmentSlot.MAINHAND),
         "offhandItem"  to context.wrappedStack(EquipmentSlot.OFFHAND),
 
-        "potionEffects" to activeStatusEffects.keys.map { it.name.string }.toList(),
+        "potionEffects" to activeStatusEffects.values.map { it.translationKey }.toList(),
         "absorption"    to absorptionAmount,
         "health"        to health,
         "maxHealth"     to maxHealth,

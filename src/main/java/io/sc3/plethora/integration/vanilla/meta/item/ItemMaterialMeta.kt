@@ -20,7 +20,7 @@ object ItemMaterialMeta : BasicMetaProvider<ItemStack>() {
         else      -> "unknown"
       }
     } else {
-      (item as? ArmorItem)?.material?.name
+      (item as? ArmorItem)?.material?.key?.orElse(null)?.value?.path
     }
 
     return if (name != null) {
